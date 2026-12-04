@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,12 +10,37 @@ android {
     namespace = "id.smpmuhammadiyahplusdoro.databasesiswa"
     compileSdk = 35
 
+    signingConfigs {
+        create("release") {
+            val encoded = System.getenv("ANDROID_KEYSTORE_BASE64")
+            val keystore = rootProject.file("database-siswa-release.jks")
+
+            if (!encoded.isNullOrBlank()) {
+                keystore.writeBytes(Base64.getDecoder().decode(encoded))
+            }
+
+            storeFile = keystore
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
     defaultConfig {
         applicationId = "id.smpmuhammadiyahplusdoro.databasesiswa"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    buildTypes {
+        getByName("debug") {
+        }
+
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {
