@@ -2,6 +2,7 @@ package id.smpmuhammadiyahplusdoro.databasesiswa
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
@@ -16,11 +17,26 @@ data class Siswa(
     val tanggalLahir: String,
     val alamat: String,
     val namaAyah: String,
-    val namaIbu: String
+    val namaIbu: String,
+    val nik: String = "",
+    val noKK: String = "",
+    val agama: String = "",
+    val kewarganegaraan: String = "Indonesia",
+    val anakKe: String = "",
+    val jumlahSaudara: String = "",
+    val jalan: String = "",
+    val rtRw: String = "",
+    val desa: String = "",
+    val kecamatan: String = "",
+    val kodePos: String = "",
+    val asalSekolah: String = "",
+    val tahunMasuk: String = "",
+    val noHp: String = "",
+    val namaWali: String = ""
 )
 
 class DatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "database_siswa.db", null, 1) {
+    SQLiteOpenHelper(context, "database_siswa.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -35,7 +51,22 @@ class DatabaseHelper(context: Context) :
                 tanggal_lahir TEXT,
                 alamat TEXT,
                 nama_ayah TEXT,
-                nama_ibu TEXT
+                nama_ibu TEXT,
+                nik TEXT DEFAULT '',
+                no_kk TEXT DEFAULT '',
+                agama TEXT DEFAULT '',
+                kewarganegaraan TEXT DEFAULT 'Indonesia',
+                anak_ke TEXT DEFAULT '',
+                jumlah_saudara TEXT DEFAULT '',
+                jalan TEXT DEFAULT '',
+                rt_rw TEXT DEFAULT '',
+                desa TEXT DEFAULT '',
+                kecamatan TEXT DEFAULT '',
+                kode_pos TEXT DEFAULT '',
+                asal_sekolah TEXT DEFAULT '',
+                tahun_masuk TEXT DEFAULT '',
+                no_hp TEXT DEFAULT '',
+                nama_wali TEXT DEFAULT ''
             )
         """)
     }
@@ -45,10 +76,33 @@ class DatabaseHelper(context: Context) :
         oldVersion: Int,
         newVersion: Int
     ) {
+        if (oldVersion < 2) {
+            val kolomBaru = arrayOf(
+                "nik TEXT DEFAULT ''",
+                "no_kk TEXT DEFAULT ''",
+                "agama TEXT DEFAULT ''",
+                "kewarganegaraan TEXT DEFAULT 'Indonesia'",
+                "anak_ke TEXT DEFAULT ''",
+                "jumlah_saudara TEXT DEFAULT ''",
+                "jalan TEXT DEFAULT ''",
+                "rt_rw TEXT DEFAULT ''",
+                "desa TEXT DEFAULT ''",
+                "kecamatan TEXT DEFAULT ''",
+                "kode_pos TEXT DEFAULT ''",
+                "asal_sekolah TEXT DEFAULT ''",
+                "tahun_masuk TEXT DEFAULT ''",
+                "no_hp TEXT DEFAULT ''",
+                "nama_wali TEXT DEFAULT ''"
+            )
+
+            kolomBaru.forEach { kolom ->
+                db.execSQL("ALTER TABLE siswa ADD COLUMN $kolom")
+            }
+        }
     }
 
-    fun tambahSiswa(siswa: Siswa): Long {
-        val values = ContentValues().apply {
+    private fun nilaiSiswa(siswa: Siswa) =
+        ContentValues().apply {
             put("nis", siswa.nis)
             put("nisn", siswa.nisn)
             put("nama", siswa.nama)
@@ -59,9 +113,58 @@ class DatabaseHelper(context: Context) :
             put("alamat", siswa.alamat)
             put("nama_ayah", siswa.namaAyah)
             put("nama_ibu", siswa.namaIbu)
+            put("nik", siswa.nik)
+            put("no_kk", siswa.noKK)
+            put("agama", siswa.agama)
+            put("kewarganegaraan", siswa.kewarganegaraan)
+            put("anak_ke", siswa.anakKe)
+            put("jumlah_saudara", siswa.jumlahSaudara)
+            put("jalan", siswa.jalan)
+            put("rt_rw", siswa.rtRw)
+            put("desa", siswa.desa)
+            put("kecamatan", siswa.kecamatan)
+            put("kode_pos", siswa.kodePos)
+            put("asal_sekolah", siswa.asalSekolah)
+            put("tahun_masuk", siswa.tahunMasuk)
+            put("no_hp", siswa.noHp)
+            put("nama_wali", siswa.namaWali)
         }
 
-        return writableDatabase.insert("siswa", null, values)
+    private fun Cursor.bacaSiswa(): Siswa {
+        return Siswa(
+            id = getInt(getColumnIndexOrThrow("id")),
+            nis = getString(getColumnIndexOrThrow("nis")) ?: "",
+            nisn = getString(getColumnIndexOrThrow("nisn")) ?: "",
+            nama = getString(getColumnIndexOrThrow("nama")) ?: "",
+            kelas = getString(getColumnIndexOrThrow("kelas")) ?: "",
+            jenisKelamin = getString(getColumnIndexOrThrow("jenis_kelamin")) ?: "",
+            tempatLahir = getString(getColumnIndexOrThrow("tempat_lahir")) ?: "",
+            tanggalLahir = getString(getColumnIndexOrThrow("tanggal_lahir")) ?: "",
+            alamat = getString(getColumnIndexOrThrow("alamat")) ?: "",
+            namaAyah = getString(getColumnIndexOrThrow("nama_ayah")) ?: "",
+            namaIbu = getString(getColumnIndexOrThrow("nama_ibu")) ?: "",
+            nik = getString(getColumnIndexOrThrow("nik")) ?: "",
+            noKK = getString(getColumnIndexOrThrow("no_kk")) ?: "",
+            agama = getString(getColumnIndexOrThrow("agama")) ?: "",
+            kewarganegaraan = getString(getColumnIndexOrThrow("kewarganegaraan")) ?: "",
+            anakKe = getString(getColumnIndexOrThrow("anak_ke")) ?: "",
+            jumlahSaudara = getString(getColumnIndexOrThrow("jumlah_saudara")) ?: "",
+            jalan = getString(getColumnIndexOrThrow("jalan")) ?: "",
+            rtRw = getString(getColumnIndexOrThrow("rt_rw")) ?: "",
+            desa = getString(getColumnIndexOrThrow("desa")) ?: "",
+            kecamatan = getString(getColumnIndexOrThrow("kecamatan")) ?: "",
+            kodePos = getString(getColumnIndexOrThrow("kode_pos")) ?: "",
+            asalSekolah = getString(getColumnIndexOrThrow("asal_sekolah")) ?: "",
+            tahunMasuk = getString(getColumnIndexOrThrow("tahun_masuk")) ?: "",
+            noHp = getString(getColumnIndexOrThrow("no_hp")) ?: "",
+            namaWali = getString(getColumnIndexOrThrow("nama_wali")) ?: ""
+        )
+    }
+
+    fun tambahSiswa(siswa: Siswa): Long {
+        return writableDatabase.insert(
+            "siswa", null, nilaiSiswa(siswa)
+        )
     }
 
     fun semuaSiswa(): List<Siswa> {
@@ -73,24 +176,9 @@ class DatabaseHelper(context: Context) :
 
         cursor.use {
             while (it.moveToNext()) {
-                daftar.add(
-                    Siswa(
-                        id = it.getInt(0),
-                        nis = it.getString(1) ?: "",
-                        nisn = it.getString(2) ?: "",
-                        nama = it.getString(3) ?: "",
-                        kelas = it.getString(4) ?: "",
-                        jenisKelamin = it.getString(5) ?: "",
-                        tempatLahir = it.getString(6) ?: "",
-                        tanggalLahir = it.getString(7) ?: "",
-                        alamat = it.getString(8) ?: "",
-                        namaAyah = it.getString(9) ?: "",
-                        namaIbu = it.getString(10) ?: ""
-                    )
-                )
+                daftar.add(it.bacaSiswa())
             }
         }
-
         return daftar
     }
 
@@ -107,50 +195,26 @@ class DatabaseHelper(context: Context) :
 
         cursor.use {
             while (it.moveToNext()) {
-                daftar.add(
-                    Siswa(
-                        id = it.getInt(0),
-                        nis = it.getString(1) ?: "",
-                        nisn = it.getString(2) ?: "",
-                        nama = it.getString(3) ?: "",
-                        kelas = it.getString(4) ?: "",
-                        jenisKelamin = it.getString(5) ?: "",
-                        tempatLahir = it.getString(6) ?: "",
-                        tanggalLahir = it.getString(7) ?: "",
-                        alamat = it.getString(8) ?: "",
-                        namaAyah = it.getString(9) ?: "",
-                        namaIbu = it.getString(10) ?: ""
-                    )
-                )
+                daftar.add(it.bacaSiswa())
             }
         }
-
         return daftar
     }
 
     fun ubahSiswa(siswa: Siswa): Int {
-        val values = ContentValues().apply {
-            put("nis", siswa.nis)
-            put("nisn", siswa.nisn)
-            put("nama", siswa.nama)
-            put("kelas", siswa.kelas)
-            put("jenis_kelamin", siswa.jenisKelamin)
-            put("tempat_lahir", siswa.tempatLahir)
-            put("tanggal_lahir", siswa.tanggalLahir)
-            put("alamat", siswa.alamat)
-            put("nama_ayah", siswa.namaAyah)
-            put("nama_ibu", siswa.namaIbu)
-        }
-
         return writableDatabase.update(
-            "siswa", values, "id = ?",
+            "siswa",
+            nilaiSiswa(siswa),
+            "id = ?",
             arrayOf(siswa.id.toString())
         )
     }
 
     fun hapusSiswa(id: Int): Int {
         return writableDatabase.delete(
-            "siswa", "id = ?", arrayOf(id.toString())
+            "siswa",
+            "id = ?",
+            arrayOf(id.toString())
         )
     }
 }

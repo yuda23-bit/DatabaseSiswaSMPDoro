@@ -96,7 +96,6 @@ fun DatabaseSiswaApp() {
                 )
 
                 Spacer(Modifier.height(12.dp))
-
                 Text("Jumlah siswa tersimpan: ${db.semuaSiswa().size}")
 
                 Spacer(Modifier.height(16.dp))
@@ -143,7 +142,6 @@ fun DatabaseSiswaApp() {
                 }
 
                 Spacer(Modifier.height(12.dp))
-
                 Text("Jumlah hasil: ${daftar.size}")
 
                 LazyColumn(
@@ -151,9 +149,7 @@ fun DatabaseSiswaApp() {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(daftar, key = { it.id }) { siswa ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(
                                     siswa.nama,
@@ -232,6 +228,21 @@ fun DatabaseSiswaApp() {
 }
 
 @Composable
+fun InputSiswa(
+    nilai: String,
+    label: String,
+    saatBerubah: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = nilai,
+        onValueChange = saatBerubah,
+        label = { Text(label) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+}
+
+@Composable
 fun FormSiswaDialog(
     siswa: Siswa?,
     onTutup: () -> Unit,
@@ -248,6 +259,24 @@ fun FormSiswaDialog(
     var ayah by remember(siswa) { mutableStateOf(siswa?.namaAyah ?: "") }
     var ibu by remember(siswa) { mutableStateOf(siswa?.namaIbu ?: "") }
 
+    var nik by remember(siswa) { mutableStateOf(siswa?.nik ?: "") }
+    var noKK by remember(siswa) { mutableStateOf(siswa?.noKK ?: "") }
+    var agama by remember(siswa) { mutableStateOf(siswa?.agama ?: "") }
+    var kewarganegaraan by remember(siswa) { mutableStateOf(siswa?.kewarganegaraan ?: "Indonesia") }
+    var anakKe by remember(siswa) { mutableStateOf(siswa?.anakKe ?: "") }
+    var jumlahSaudara by remember(siswa) { mutableStateOf(siswa?.jumlahSaudara ?: "") }
+
+    var jalan by remember(siswa) { mutableStateOf(siswa?.jalan ?: "") }
+    var rtRw by remember(siswa) { mutableStateOf(siswa?.rtRw ?: "") }
+    var desa by remember(siswa) { mutableStateOf(siswa?.desa ?: "") }
+    var kecamatan by remember(siswa) { mutableStateOf(siswa?.kecamatan ?: "") }
+    var kodePos by remember(siswa) { mutableStateOf(siswa?.kodePos ?: "") }
+
+    var asalSekolah by remember(siswa) { mutableStateOf(siswa?.asalSekolah ?: "") }
+    var tahunMasuk by remember(siswa) { mutableStateOf(siswa?.tahunMasuk ?: "") }
+    var noHp by remember(siswa) { mutableStateOf(siswa?.noHp ?: "") }
+    var namaWali by remember(siswa) { mutableStateOf(siswa?.namaWali ?: "") }
+
     AlertDialog(
         onDismissRequest = onTutup,
         title = {
@@ -256,60 +285,49 @@ fun FormSiswaDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 430.dp)
+                    .heightIn(max = 500.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    nis, { nis = it },
-                    label = { Text("NIS") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    nisn, { nisn = it },
-                    label = { Text("NISN") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    nama, { nama = it },
-                    label = { Text("Nama Lengkap *") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    kelas, { kelas = it },
-                    label = { Text("Kelas (VII/VIII/IX)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    jk, { jk = it },
-                    label = { Text("Jenis Kelamin") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    tempat, { tempat = it },
-                    label = { Text("Tempat Lahir") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    tanggal, { tanggal = it },
-                    label = { Text("Tanggal Lahir") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    alamat, { alamat = it },
-                    label = { Text("Alamat") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    ayah, { ayah = it },
-                    label = { Text("Nama Ayah") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    ibu, { ibu = it },
-                    label = { Text("Nama Ibu") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Text("A. IDENTITAS SISWA", fontWeight = FontWeight.Bold)
+
+                InputSiswa(nis, "NIS", { nis = it })
+                InputSiswa(nisn, "NISN", { nisn = it })
+                InputSiswa(nama, "Nama Lengkap *", { nama = it })
+                InputSiswa(nik, "NIK", { nik = it })
+                InputSiswa(noKK, "Nomor Kartu Keluarga", { noKK = it })
+                InputSiswa(kelas, "Kelas (VII/VIII/IX)", { kelas = it })
+                InputSiswa(jk, "Jenis Kelamin", { jk = it })
+                InputSiswa(tempat, "Tempat Lahir", { tempat = it })
+                InputSiswa(tanggal, "Tanggal Lahir", { tanggal = it })
+                InputSiswa(agama, "Agama", { agama = it })
+                InputSiswa(kewarganegaraan, "Kewarganegaraan", { kewarganegaraan = it })
+                InputSiswa(anakKe, "Anak ke-", { anakKe = it })
+                InputSiswa(jumlahSaudara, "Jumlah Saudara", { jumlahSaudara = it })
+
+                HorizontalDivider()
+                Text("B. ALAMAT", fontWeight = FontWeight.Bold)
+
+                InputSiswa(alamat, "Alamat Lengkap", { alamat = it })
+                InputSiswa(jalan, "Jalan / Dukuh", { jalan = it })
+                InputSiswa(rtRw, "RT / RW", { rtRw = it })
+                InputSiswa(desa, "Desa / Kelurahan", { desa = it })
+                InputSiswa(kecamatan, "Kecamatan", { kecamatan = it })
+                InputSiswa(kodePos, "Kode Pos", { kodePos = it })
+
+                HorizontalDivider()
+                Text("C. DATA KELUARGA", fontWeight = FontWeight.Bold)
+
+                InputSiswa(ayah, "Nama Ayah", { ayah = it })
+                InputSiswa(ibu, "Nama Ibu", { ibu = it })
+                InputSiswa(namaWali, "Nama Wali", { namaWali = it })
+                InputSiswa(noHp, "Nomor HP", { noHp = it })
+
+                HorizontalDivider()
+                Text("D. DATA PENDIDIKAN", fontWeight = FontWeight.Bold)
+
+                InputSiswa(asalSekolah, "Asal Sekolah", { asalSekolah = it })
+                InputSiswa(tahunMasuk, "Tahun Masuk", { tahunMasuk = it })
             }
         },
         confirmButton = {
@@ -328,7 +346,22 @@ fun FormSiswaDialog(
                             tanggalLahir = tanggal.trim(),
                             alamat = alamat.trim(),
                             namaAyah = ayah.trim(),
-                            namaIbu = ibu.trim()
+                            namaIbu = ibu.trim(),
+                            nik = nik.trim(),
+                            noKK = noKK.trim(),
+                            agama = agama.trim(),
+                            kewarganegaraan = kewarganegaraan.trim(),
+                            anakKe = anakKe.trim(),
+                            jumlahSaudara = jumlahSaudara.trim(),
+                            jalan = jalan.trim(),
+                            rtRw = rtRw.trim(),
+                            desa = desa.trim(),
+                            kecamatan = kecamatan.trim(),
+                            kodePos = kodePos.trim(),
+                            asalSekolah = asalSekolah.trim(),
+                            tahunMasuk = tahunMasuk.trim(),
+                            noHp = noHp.trim(),
+                            namaWali = namaWali.trim()
                         )
                     )
                 }
