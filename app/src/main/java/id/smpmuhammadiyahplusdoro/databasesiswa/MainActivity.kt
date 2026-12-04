@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatabaseSiswaApp() {
     var halaman by remember { mutableStateOf("Dashboard") }
