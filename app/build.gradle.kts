@@ -16,7 +16,7 @@ android {
             val keystore = rootProject.file("database-siswa-release.jks")
 
             if (!encoded.isNullOrBlank()) {
-                keystore.writeBytes(Base64.getDecoder().decode(encoded))
+                keystore.writeBytes(Base64.getUrlDecoder().decode(encoded.trim()))
             }
 
             storeFile = keystore
