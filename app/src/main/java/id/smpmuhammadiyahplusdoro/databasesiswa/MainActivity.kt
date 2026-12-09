@@ -39,7 +39,32 @@ fun DatabaseSiswaApp() {
     var siswaEdit by remember { mutableStateOf<Siswa?>(null) }
     var siswaHapus by remember { mutableStateOf<Siswa?>(null) }
 
-    fun muatData() {
+        val semuaData = db.semuaSiswa()
+
+    val totalSiswa = semuaData.size
+
+    val jumlahLaki = semuaData.count {
+        it.jenisKelamin.equals("L", true) ||
+        it.jenisKelamin.equals("Laki-laki", true)
+    }
+
+    val jumlahPerempuan = semuaData.count {
+        it.jenisKelamin.equals("P", true) ||
+        it.jenisKelamin.equals("Perempuan", true)
+    }
+
+    val kelasVII = semuaData.count {
+        it.kelas.equals("VII", true)
+    }
+
+    val kelasVIII = semuaData.count {
+        it.kelas.equals("VIII", true)
+    }
+
+    val kelasIX = semuaData.count {
+        it.kelas.equals("IX", true)
+    }
+        fun muatData() {
         daftar = if (pencarian.isBlank()) {
             db.semuaSiswa()
         } else {
@@ -90,15 +115,91 @@ fun DatabaseSiswaApp() {
 
             if (halaman == "Dashboard") {
                 Text(
-                    "Dashboard",
+                    "Dashboard Statistik",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(Modifier.height(12.dp))
-                Text("Jumlah siswa tersimpan: ${db.semuaSiswa().size}")
+                Spacer(Modifier.height(8.dp))
+                Text("Ringkasan Data Siswa SMP Muhammadiyah Plus Doro")
 
                 Spacer(Modifier.height(16.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("TOTAL SISWA")
+                                Text(
+                                    "$totalSiswa",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("LAKI-LAKI")
+                                Text(
+                                    "$jumlahLaki",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("PEREMPUAN")
+                                Text(
+                                    "$jumlahPerempuan",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("KELAS VII")
+                                Text(
+                                    "$kelasVII",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("KELAS VIII")
+                                Text(
+                                    "$kelasVIII",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Card(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("KELAS IX")
+                                Text(
+                                    "$kelasIX",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
 
                 Button(
                     onClick = {
