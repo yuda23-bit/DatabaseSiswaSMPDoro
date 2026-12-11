@@ -1,6 +1,16 @@
 package id.smpmuhammadiyahplusdoro.databasesiswa
 
 import android.os.Bundle
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import java.io.File
+import java.io.FileOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -38,6 +48,7 @@ fun DatabaseSiswaApp() {
     var pencarian by remember { mutableStateOf("") }
     var tampilForm by remember { mutableStateOf(false) }
     var siswaEdit by remember { mutableStateOf<Siswa?>(null) }
+    var siswaDetail by remember { mutableStateOf<Siswa?>(null) }
     var siswaHapus by remember { mutableStateOf<Siswa?>(null) }
 
         val semuaData = db.semuaSiswa()
@@ -253,13 +264,33 @@ fun DatabaseSiswaApp() {
                     items(daftar, key = { it.id }) { siswa ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
-                                Text(
-                                    siswa.nama,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text("NIS: ${siswa.nis}")
-                                Text("NISN: ${siswa.nisn}")
-                                Text("Kelas: ${siswa.kelas}")
+                                val fotoDaftar = remember(siswa.fotoPath) {
+                                    if (siswa.fotoPath.isNotBlank()) {
+                                        runCatching {
+                                            BitmapFactory.decodeFile(siswa.fotoPath)
+                                        }.getOrNull()
+                                    } else null
+                                }
+
+                                Row(
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    if (fotoDaftar != null) {
+                                        Image(
+                                            bitmap = fotoDaftar.asImageBitmap(),
+                                            contentDescription = "Foto ${siswa.nama}",
+                                            modifier = Modifier.size(72.dp),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                    Column {
+                                        Text(siswa.nama, fontWeight = FontWeight.Bold)
+                                        Text("NIS: ${siswa.nis}")
+                                        Text("NISN: ${siswa.nisn}")
+                                        Text("Kelas: ${siswa.kelas}")
+                                    }
+                                }
 
                                 Row(
                                     horizontalArrangement =
@@ -275,6 +306,11 @@ fun DatabaseSiswaApp() {
                                     }
 
                                     TextButton(
+                                        onClick = { siswaDetail = siswa }
+                                    ) {
+                                        Text("Detail")
+                                    }
+                                    TextButton(
                                         onClick = { siswaHapus = siswa }
                                     ) {
                                         Text("Hapus")
@@ -286,6 +322,13 @@ fun DatabaseSiswaApp() {
                 }
             }
         }
+    }
+
+    siswaDetail?.let { target ->
+        DetailSiswaDialog(
+            siswa = target,
+            onTutup = { siswaDetail = null }
+        )
     }
 
     if (tampilForm) {
@@ -327,6 +370,89 @@ fun DatabaseSiswaApp() {
             }
         )
     }
+}
+
+@Composable
+fun DetailSiswaDialog(
+    siswa: Siswa,
+    onTutup: () -> Unit
+) {
+    val foto = remember(siswa.fotoPath) {
+        if (siswa.fotoPath.isNotBlank()) {
+            runCatching {
+                BitmapFactory.decodeFile(siswa.fotoPath)
+            }.getOrNull()
+        } else null
+    }
+
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = {
+            Text("BIODATA SISWA")
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (foto != null) {
+                    Image(
+                        bitmap = foto.asImageBitmap(),
+                        contentDescription = "Foto ${siswa.nama}",
+                        modifier = Modifier
+                            .size(140.dp)
+                            .align(androidx.compose.ui.Alignment.CenterHorizontally),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("Belum ada foto siswa")
+                }
+
+                Text("A. IDENTITAS SISWA", fontWeight = FontWeight.Bold)
+                Text("Nama: ${siswa.nama}")
+                Text("NIS: ${siswa.nis}")
+                Text("NISN: ${siswa.nisn}")
+                Text("Kelas: ${siswa.kelas}")
+                Text("Jenis Kelamin: ${siswa.jenisKelamin}")
+                Text("Tempat Lahir: ${siswa.tempatLahir}")
+                Text("Tanggal Lahir: ${siswa.tanggalLahir}")
+                Text("Agama: ${siswa.agama}")
+                Text("Kewarganegaraan: ${siswa.kewarganegaraan}")
+                Text("NIK: ${siswa.nik}")
+                Text("Nomor KK: ${siswa.noKK}")
+                Text("Anak Ke: ${siswa.anakKe}")
+                Text("Jumlah Saudara: ${siswa.jumlahSaudara}")
+
+                HorizontalDivider()
+                Text("B. ALAMAT", fontWeight = FontWeight.Bold)
+                Text("Alamat: ${siswa.alamat}")
+                Text("Jalan: ${siswa.jalan}")
+                Text("RT/RW: ${siswa.rtRw}")
+                Text("Desa: ${siswa.desa}")
+                Text("Kecamatan: ${siswa.kecamatan}")
+                Text("Kode Pos: ${siswa.kodePos}")
+
+                HorizontalDivider()
+                Text("C. DATA ORANG TUA / WALI", fontWeight = FontWeight.Bold)
+                Text("Nama Ayah: ${siswa.namaAyah}")
+                Text("Nama Ibu: ${siswa.namaIbu}")
+                Text("Nama Wali: ${siswa.namaWali}")
+                Text("Nomor HP: ${siswa.noHp}")
+
+                HorizontalDivider()
+                Text("D. DATA PENDIDIKAN", fontWeight = FontWeight.Bold)
+                Text("Asal Sekolah: ${siswa.asalSekolah}")
+                Text("Tahun Masuk: ${siswa.tahunMasuk}")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onTutup) {
+                Text("Tutup")
+            }
+        }
+    )
 }
 
 @Composable
@@ -420,6 +546,47 @@ fun FormSiswaDialog(
     var noHp by remember(siswa) { mutableStateOf(siswa?.noHp ?: "") }
     var namaWali by remember(siswa) { mutableStateOf(siswa?.namaWali ?: "") }
 
+    val context = LocalContext.current
+    var fotoPath by remember(siswa) { mutableStateOf(siswa?.fotoPath ?: "") }
+
+    val galeriLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            runCatching {
+                val folder = File(context.filesDir, "foto_siswa")
+                folder.mkdirs()
+                val file = File(folder, "foto_${System.currentTimeMillis()}.jpg")
+                context.contentResolver.openInputStream(it)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("Foto tidak dapat dibaca")
+                fotoPath = file.absolutePath
+            }
+        }
+    }
+
+    val kameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        bitmap?.let {
+            runCatching {
+                val folder = File(context.filesDir, "foto_siswa")
+                folder.mkdirs()
+                val file = File(folder, "foto_${System.currentTimeMillis()}.jpg")
+                FileOutputStream(file).use { output ->
+                    it.compress(Bitmap.CompressFormat.JPEG, 90, output)
+                }
+                fotoPath = file.absolutePath
+            }
+        }
+    }
+
+    val fotoBitmap = remember(fotoPath) {
+        if (fotoPath.isNotBlank()) {
+            runCatching { BitmapFactory.decodeFile(fotoPath) }.getOrNull()
+        } else null
+    }
+
 
     AlertDialog(
         onDismissRequest = onTutup,
@@ -433,6 +600,32 @@ fun FormSiswaDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+
+                Text("FOTO SISWA", fontWeight = FontWeight.Bold)
+                if (fotoBitmap != null) {
+                    Image(
+                        bitmap = fotoBitmap.asImageBitmap(),
+                        contentDescription = "Foto siswa",
+                        modifier = Modifier.size(120.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("Belum ada foto siswa")
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { galeriLauncher.launch("image/*") }) {
+                        Text("Pilih dari Galeri")
+                    }
+                    TextButton(onClick = { kameraLauncher.launch(null) }) {
+                        Text("Ambil Foto")
+                    }
+                }
+                if (fotoPath.isNotBlank()) {
+                    TextButton(onClick = { fotoPath = "" }) {
+                        Text("Hapus Foto")
+                    }
+                }
+
                 Text("A. IDENTITAS SISWA", fontWeight = FontWeight.Bold)
 
                 InputSiswa(nis, "NIS", { nis = it })
@@ -505,7 +698,8 @@ fun FormSiswaDialog(
                             asalSekolah = asalSekolah.trim(),
                             tahunMasuk = tahunMasuk.trim(),
                             noHp = noHp.trim(),
-                            namaWali = namaWali.trim()
+                            namaWali = namaWali.trim(),
+                            fotoPath = fotoPath
                         )
                     )
                 }

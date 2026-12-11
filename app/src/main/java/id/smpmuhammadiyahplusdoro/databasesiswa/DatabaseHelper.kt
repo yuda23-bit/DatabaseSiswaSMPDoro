@@ -32,11 +32,12 @@ data class Siswa(
     val asalSekolah: String = "",
     val tahunMasuk: String = "",
     val noHp: String = "",
-    val namaWali: String = ""
+    val namaWali: String = "",
+    val fotoPath: String = ""
 )
 
 class DatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "database_siswa.db", null, 2) {
+    SQLiteOpenHelper(context, "database_siswa.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -66,7 +67,8 @@ class DatabaseHelper(context: Context) :
                 asal_sekolah TEXT DEFAULT '',
                 tahun_masuk TEXT DEFAULT '',
                 no_hp TEXT DEFAULT '',
-                nama_wali TEXT DEFAULT ''
+                nama_wali TEXT DEFAULT '',
+                foto_path TEXT DEFAULT ''
             )
         """)
     }
@@ -99,6 +101,9 @@ class DatabaseHelper(context: Context) :
                 db.execSQL("ALTER TABLE siswa ADD COLUMN $kolom")
             }
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE siswa ADD COLUMN foto_path TEXT DEFAULT ''")
+        }
     }
 
     private fun nilaiSiswa(siswa: Siswa) =
@@ -128,6 +133,7 @@ class DatabaseHelper(context: Context) :
             put("tahun_masuk", siswa.tahunMasuk)
             put("no_hp", siswa.noHp)
             put("nama_wali", siswa.namaWali)
+            put("foto_path", siswa.fotoPath)
         }
 
     private fun Cursor.bacaSiswa(): Siswa {
@@ -157,7 +163,8 @@ class DatabaseHelper(context: Context) :
             asalSekolah = getString(getColumnIndexOrThrow("asal_sekolah")) ?: "",
             tahunMasuk = getString(getColumnIndexOrThrow("tahun_masuk")) ?: "",
             noHp = getString(getColumnIndexOrThrow("no_hp")) ?: "",
-            namaWali = getString(getColumnIndexOrThrow("nama_wali")) ?: ""
+            namaWali = getString(getColumnIndexOrThrow("nama_wali")) ?: "",
+            fotoPath = getString(getColumnIndexOrThrow("foto_path")) ?: ""
         )
     }
 
