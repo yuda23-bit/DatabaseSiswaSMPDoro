@@ -377,10 +377,7 @@ fun FormSiswaDialog(
     var tahunMasuk by remember(siswa) { mutableStateOf(siswa?.tahunMasuk ?: "") }
     var noHp by remember(siswa) { mutableStateOf(siswa?.noHp ?: "") }
     var namaWali by remember(siswa) { mutableStateOf(siswa?.namaWali ?: "") }
-    var teksKK by remember { mutableStateOf("") }
-    var barisKK by remember { mutableStateOf(emptyList<BarisOCR>()) }
-    val hasilKK = remember(teksKK, barisKK) { olahTeksKK(teksKK, barisKK) }
-    var anggotaTerpilih by remember { mutableStateOf<AnggotaKeluarga?>(null) }
+
 
     AlertDialog(
         onDismissRequest = onTutup,
@@ -394,54 +391,6 @@ fun FormSiswaDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TombolPindaiKK(
-                    onTeksTerbaca = { teks, baris -> teksKK = teks; barisKK = baris }
-                )
-
-                if (teksKK.isNotBlank()) {
-                    Text("HASIL PEMBACAAN KK", fontWeight = FontWeight.Bold)
-Text("Pilih anggota keluarga:")
-
-hasilKK.anggotaKeluarga.forEach { anggota ->
-    TextButton(
-        onClick = {
-            anggotaTerpilih = anggota
-            nama = anggota.nama
-            nik = anggota.nik
-            if (anggota.jenisKelamin.isNotBlank()) {
-                jk = anggota.jenisKelamin
-            }
-        }
-    ) {
-        Text("${anggota.nama} - ${anggota.hubunganKeluarga}")
-    }
-}
-
-anggotaTerpilih?.let { anggota ->
-    Text("Anggota terpilih: ${anggota.nama}")
-}
-if (hasilKK.nomorKK.isNotBlank()) {
-                        Text("Nomor KK: ${hasilKK.nomorKK}")
-                        TextButton(onClick = { noKK = hasilKK.nomorKK }) {
-                            Text("Gunakan Nomor KK")
-                        }
-                    } else {
-                        Text("Nomor KK belum dikenali otomatis.")
-                    }
-
-                    Text("Kandidat NIK ditemukan: ${hasilKK.kandidatNIK.size}")
-
-                    hasilKK.kandidatNIK.forEach { kandidat ->
-                        TextButton(onClick = { nik = kandidat }) {
-                            Text("Gunakan NIK: $kandidat")
-                        }
-                    }
-
-                    Text("Teks lengkap hasil OCR:")
-                    Text(teksKK)
-                    HorizontalDivider()
-                }
-
                 Text("A. IDENTITAS SISWA", fontWeight = FontWeight.Bold)
 
                 InputSiswa(nis, "NIS", { nis = it })
