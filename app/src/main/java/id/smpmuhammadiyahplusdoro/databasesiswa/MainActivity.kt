@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -344,6 +345,47 @@ fun InputSiswa(
 }
 
 @Composable
+fun PilihanSiswa(
+    nilai: String,
+    label: String,
+    pilihan: List<String>,
+    saatBerubah: (String) -> Unit
+) {
+    var terbuka by remember { mutableStateOf(false) }
+
+    Column {
+        Box {
+            OutlinedTextField(
+                value = nilai,
+                onValueChange = {},
+                label = { Text(label) },
+                modifier = Modifier.fillMaxWidth(),
+                readOnly = true
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable { terbuka = true }
+            )
+            DropdownMenu(
+                expanded = terbuka,
+                onDismissRequest = { terbuka = false }
+            ) {
+                pilihan.forEach { item ->
+                    DropdownMenuItem(
+                        text = { Text(item) },
+                        onClick = {
+                            saatBerubah(item)
+                            terbuka = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun FormSiswaDialog(
     siswa: Siswa?,
     onTutup: () -> Unit,
@@ -398,11 +440,11 @@ fun FormSiswaDialog(
                 InputSiswa(nama, "Nama Lengkap *", { nama = it })
                 InputSiswa(nik, "NIK", { nik = it })
                 InputSiswa(noKK, "Nomor Kartu Keluarga", { noKK = it })
-                InputSiswa(kelas, "Kelas (VII/VIII/IX)", { kelas = it })
-                InputSiswa(jk, "Jenis Kelamin", { jk = it })
+                PilihanSiswa(kelas, "Kelas", listOf("VII", "VIII", "IX")) { kelas = it }
+                PilihanSiswa(jk, "Jenis Kelamin", listOf("Laki-laki", "Perempuan")) { jk = it }
                 InputSiswa(tempat, "Tempat Lahir", { tempat = it })
                 InputSiswa(tanggal, "Tanggal Lahir", { tanggal = it })
-                InputSiswa(agama, "Agama", { agama = it })
+                PilihanSiswa(agama, "Agama", listOf("Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu", "Lainnya")) { agama = it }
                 InputSiswa(kewarganegaraan, "Kewarganegaraan", { kewarganegaraan = it })
                 InputSiswa(anakKe, "Anak ke-", { anakKe = it })
                 InputSiswa(jumlahSaudara, "Jumlah Saudara", { jumlahSaudara = it })
