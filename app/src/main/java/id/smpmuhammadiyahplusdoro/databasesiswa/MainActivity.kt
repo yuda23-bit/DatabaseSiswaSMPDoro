@@ -675,14 +675,17 @@ fun eksporDanBagikanPdf(
         data("Asal Sekolah", siswa.asalSekolah)
         data("Tahun Masuk", siswa.tahunMasuk)
 
-        pastikanRuang(85f)
+        pastikanRuang(120f)
         y += 18f
         teks("Doro, ................................", 350f, y, 8f, abu)
         y += 18f
         teks("Mengetahui,", 350f, y, 8f, abu)
-        y += 48f
+        y += 14f
+        teks("Kepala Sekolah", 350f, y, 8f, abu)
+        y += 55f
         garis(350f, y, 535f, y, navy, 0.8f)
-        teks("Kepala Sekolah", 350f, y + 13f, 8f, abu)
+        y += 14f
+        teks("(................................)", 350f, y, 8f, abu)
 
         tutupHalaman()
         java.io.FileOutputStream(file).use {
