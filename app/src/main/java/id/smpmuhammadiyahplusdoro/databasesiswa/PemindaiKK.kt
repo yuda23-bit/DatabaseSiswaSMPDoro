@@ -34,16 +34,18 @@ fun TombolPindaiKK(
                 recognizer.process(gambar)
                     .addOnSuccessListener { hasil ->
                         val baris = hasil.textBlocks.flatMap { blok ->
-                            blok.lines.mapNotNull { barisTeks ->
-                                val kotak = barisTeks.boundingBox
-                                kotak?.let {
-                                    BarisOCR(
-                                        teks = barisTeks.text,
-                                        kiri = it.left,
-                                        atas = it.top,
-                                        kanan = it.right,
-                                        bawah = it.bottom
-                                    )
+                            blok.lines.flatMap { barisTeks ->
+                                barisTeks.elements.mapNotNull { elemen ->
+                                    val kotak = elemen.boundingBox
+                                    kotak?.let {
+                                        BarisOCR(
+                                            teks = elemen.text,
+                                            kiri = it.left,
+                                            atas = it.top,
+                                            kanan = it.right,
+                                            bawah = it.bottom
+                                        )
+                                    }
                                 }
                             }
                         }
