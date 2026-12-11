@@ -42,6 +42,60 @@ class MainActivity : ComponentActivity() {
 fun DatabaseSiswaApp() {
     val context = LocalContext.current
     val db = remember { DatabaseHelper(context) }
+    val prefs = remember {
+        context.getSharedPreferences("identitas_sekolah", android.content.Context.MODE_PRIVATE)
+    }
+    var namaSekolah by remember {
+        mutableStateOf(prefs.getString("nama", "SMP MUHAMMADIYAH PLUS DORO") ?: "SMP MUHAMMADIYAH PLUS DORO")
+    }
+    var motoSekolah by remember {
+        mutableStateOf(prefs.getString("moto", "") ?: "")
+    }
+    var alamatSekolah by remember {
+        mutableStateOf(prefs.getString("alamat", "") ?: "")
+    }
+    var logoSekolahPath by remember {
+        mutableStateOf(prefs.getString("logo_path", "") ?: "")
+    }
+
+    val pilihLogoSekolah = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val folderLogo = File(context.filesDir, "identitas_sekolah")
+                if (!folderLogo.exists() && !folderLogo.mkdirs()) {
+                    error("Folder logo tidak dapat dibuat")
+                }
+                val fileLogo = File(folderLogo, "logo_sekolah.png")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    fileLogo.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("Gambar tidak dapat dibaca")
+                logoSekolahPath = fileLogo.absolutePath
+                prefs.edit().putString("logo_path", logoSekolahPath).apply()
+            }.onFailure {
+                android.widget.Toast.makeText(
+                    context,
+                    "Gagal menyimpan logo: ${it.message}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    fun simpanIdentitasSekolah() {
+        prefs.edit()
+            .putString("nama", namaSekolah)
+            .putString("moto", motoSekolah)
+            .putString("alamat", alamatSekolah)
+            .putString("logo_path", logoSekolahPath)
+            .apply()
+        android.widget.Toast.makeText(
+            context,
+            "Identitas sekolah berhasil disimpan",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
 
     var halaman by remember { mutableStateOf("Dashboard") }
     var daftar by remember { mutableStateOf(db.semuaSiswa()) }
@@ -98,7 +152,7 @@ fun DatabaseSiswaApp() {
                 .padding(16.dp)
         ) {
             Text(
-                "SMP MUHAMMADIYAH PLUS DORO",
+                namaSekolah,
                 fontWeight = FontWeight.Bold
             )
 
@@ -120,6 +174,12 @@ fun DatabaseSiswaApp() {
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Data Siswa")
+                }
+                Button(
+                    onClick = { halaman = "Pengaturan" },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Pengaturan")
                 }
             }
 
@@ -222,7 +282,7 @@ fun DatabaseSiswaApp() {
                 ) {
                     Text("Buka Data Siswa")
                 }
-            } else {
+            } else if (halaman == "Data Siswa") {
                 Text(
                     "Data Siswa",
                     style = MaterialTheme.typography.headlineMedium,
@@ -319,6 +379,68 @@ fun DatabaseSiswaApp() {
                             }
                         }
                     }
+                }
+            } else {
+                Text(
+                    "Pengaturan Identitas Sekolah",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = namaSekolah,
+                    onValueChange = { namaSekolah = it },
+                    label = { Text("Nama Sekolah") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = motoSekolah,
+                    onValueChange = { motoSekolah = it },
+                    label = { Text("Moto / Slogan Sekolah") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = alamatSekolah,
+                    onValueChange = { alamatSekolah = it },
+                    label = { Text("Alamat Sekolah") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = { pilihLogoSekolah.launch("image/*") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Pilih Logo Sekolah dari Galeri")
+                }
+
+                Text(
+                    if (logoSekolahPath.isNotBlank()) {
+                        "Logo sekolah sudah dipilih."
+                    } else {
+                        "Belum ada logo sekolah yang dipilih."
+                    }
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                Button(
+                    onClick = { simpanIdentitasSekolah() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Simpan Pengaturan")
                 }
             }
         }
@@ -476,6 +598,22 @@ fun eksporDanBagikanPdf(
     context: android.content.Context,
     siswa: Siswa
 ) {
+    val prefsIdentitas = context.getSharedPreferences(
+        "identitas_sekolah",
+        android.content.Context.MODE_PRIVATE
+    )
+    val namaSekolahPdf = prefsIdentitas.getString(
+        "nama", "SMP MUHAMMADIYAH PLUS DORO"
+    ) ?: "SMP MUHAMMADIYAH PLUS DORO"
+    val motoSekolahPdf = prefsIdentitas.getString("moto", "") ?: ""
+    val alamatSekolahPdf = prefsIdentitas.getString("alamat", "") ?: ""
+    val logoPathPdf = prefsIdentitas.getString("logo_path", "") ?: ""
+    val logoBitmapPdf = if (logoPathPdf.isNotBlank()) {
+        runCatching {
+            android.graphics.BitmapFactory.decodeFile(logoPathPdf)
+        }.getOrNull()
+    } else null
+
     val folder = java.io.File(context.filesDir, "pdf_exports")
     if (!folder.exists() && !folder.mkdirs()) {
         error("Folder PDF tidak dapat dibuat")
@@ -535,9 +673,29 @@ fun eksporDanBagikanPdf(
         paint.style = android.graphics.Paint.Style.FILL
         canvas.drawRect(0f, 0f, pageWidth.toFloat(), 9f, paint)
 
-        teks("SMP MUHAMMADIYAH PLUS DORO", 50f, 39f, 14f, navy, true)
-        teks("BIODATA PESERTA DIDIK", 50f, 55f, 8f, abu)
-        garis(50f, 65f, 545f, 65f, gold, 2f)
+        if (logoBitmapPdf != null) {
+            val tujuanLogo = android.graphics.RectF(50f, 17f, 88f, 55f)
+            canvas.drawBitmap(logoBitmapPdf, null, tujuanLogo, paint)
+        }
+
+        paint.color = navy
+        paint.textSize = 12f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        var namaTampil = namaSekolahPdf
+        while (namaTampil.isNotEmpty() && paint.measureText(namaTampil) > 330f) {
+            namaTampil = namaTampil.dropLast(1)
+        }
+        teks(namaTampil, 100f, 31f, 12f, navy, true)
+
+        if (motoSekolahPdf.isNotBlank()) {
+            teks(motoSekolahPdf.take(85), 100f, 44f, 7f, abu)
+        }
+        if (alamatSekolahPdf.isNotBlank()) {
+            teks(alamatSekolahPdf.take(85), 100f, 56f, 7f, abu)
+        }
+
+        teks("BIODATA PESERTA DIDIK", 50f, 78f, 8f, abu)
+        garis(50f, 86f, 545f, 86f, gold, 2f)
 
         if (halamanPertama) {
             teks("BIODATA SISWA", 50f, 103f, 21f, navy, true)
@@ -566,7 +724,7 @@ fun eksporDanBagikanPdf(
 
     fun footer() {
         garis(50f, 808f, 545f, 808f, gold, 1f)
-        teks("SMP MUHAMMADIYAH PLUS DORO", 50f, 824f, 7f, abu)
+        teks(namaSekolahPdf.take(65), 50f, 824f, 7f, abu)
         teks("Halaman $pageNumber", 490f, 824f, 7f, abu)
     }
 
@@ -693,6 +851,7 @@ fun eksporDanBagikanPdf(
         }
     } finally {
         document.close()
+        logoBitmapPdf?.recycle()
     }
 
     val uri = androidx.core.content.FileProvider.getUriForFile(
