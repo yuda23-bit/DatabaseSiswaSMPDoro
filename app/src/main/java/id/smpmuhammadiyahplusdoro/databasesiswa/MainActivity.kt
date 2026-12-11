@@ -487,7 +487,11 @@ fun eksporDanBagikanPdf(
 
     val pageWidth = 595
     val pageHeight = 842
+    val navy = android.graphics.Color.rgb(24, 43, 75)
+    val gold = android.graphics.Color.rgb(190, 151, 72)
+    val abu = android.graphics.Color.rgb(90, 98, 110)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
     var pageNumber = 1
     var page = document.startPage(
         android.graphics.pdf.PdfDocument.PageInfo.Builder(
@@ -495,10 +499,84 @@ fun eksporDanBagikanPdf(
         ).create()
     )
     var canvas = page.canvas
-    var y = 55f
+    var y = 205f
+    val batasBawah = 780f
 
-    fun halamanBerikutnya() {
+    fun teks(
+        isi: String,
+        x: Float,
+        posisiY: Float,
+        ukuran: Float,
+        warna: Int,
+        tebal: Boolean = false
+    ) {
+        paint.color = warna
+        paint.textSize = ukuran
+        paint.typeface = android.graphics.Typeface.create(
+            android.graphics.Typeface.DEFAULT,
+            if (tebal) android.graphics.Typeface.BOLD
+            else android.graphics.Typeface.NORMAL
+        )
+        paint.style = android.graphics.Paint.Style.FILL
+        canvas.drawText(isi, x, posisiY, paint)
+    }
+
+    fun garis(x1: Float, y1: Float, x2: Float, y2: Float, warna: Int, tebal: Float) {
+        paint.color = warna
+        paint.strokeWidth = tebal
+        paint.style = android.graphics.Paint.Style.STROKE
+        canvas.drawLine(x1, y1, x2, y2, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+    }
+
+    fun header(halamanPertama: Boolean) {
+        canvas.drawColor(android.graphics.Color.WHITE)
+        paint.color = navy
+        paint.style = android.graphics.Paint.Style.FILL
+        canvas.drawRect(0f, 0f, pageWidth.toFloat(), 9f, paint)
+
+        teks("SMP MUHAMMADIYAH PLUS DORO", 50f, 39f, 14f, navy, true)
+        teks("BIODATA PESERTA DIDIK", 50f, 55f, 8f, abu)
+        garis(50f, 65f, 545f, 65f, gold, 2f)
+
+        if (halamanPertama) {
+            teks("BIODATA SISWA", 50f, 103f, 21f, navy, true)
+            teks("DATA IDENTITAS DAN RIWAYAT PENDIDIKAN", 50f, 121f, 8f, abu)
+
+            val bitmap = if (siswa.fotoPath.isNotBlank()) {
+                runCatching {
+                    android.graphics.BitmapFactory.decodeFile(siswa.fotoPath)
+                }.getOrNull()
+            } else null
+
+            if (bitmap != null) {
+                val tujuan = android.graphics.RectF(440f, 78f, 535f, 195f)
+                canvas.drawBitmap(bitmap, null, tujuan, paint)
+                paint.color = gold
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 1.5f
+                canvas.drawRect(tujuan, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+                bitmap.recycle()
+            }
+        } else {
+            teks("BIODATA SISWA - LANJUTAN", 50f, 91f, 12f, navy, true)
+        }
+    }
+
+    fun footer() {
+        garis(50f, 808f, 545f, 808f, gold, 1f)
+        teks("SMP MUHAMMADIYAH PLUS DORO", 50f, 824f, 7f, abu)
+        teks("Halaman $pageNumber", 490f, 824f, 7f, abu)
+    }
+
+    fun tutupHalaman() {
+        footer()
         document.finishPage(page)
+    }
+
+    fun halamanBaru() {
+        tutupHalaman()
         pageNumber++
         page = document.startPage(
             android.graphics.pdf.PdfDocument.PageInfo.Builder(
@@ -506,89 +584,63 @@ fun eksporDanBagikanPdf(
             ).create()
         )
         canvas = page.canvas
-        val warnaLama = paint.color
-        val ukuranLama = paint.textSize
-        val tipeLama = paint.typeface
-
-        paint.color = android.graphics.Color.BLACK
-        paint.textSize = 10f
-        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        canvas.drawText(
-            "BIODATA SISWA - SMP MUHAMMADIYAH PLUS DORO",
-            50f, 35f, paint
-        )
-
-        paint.color = warnaLama
-        paint.textSize = ukuranLama
-        paint.typeface = tipeLama
-        y = 55f
+        header(false)
+        y = 112f
     }
 
-    fun tulis(teks: String, tebal: Boolean = false, ukuran: Float = 10f) {
-        paint.textSize = ukuran
-        paint.typeface = if (tebal) {
-            android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT,
-                android.graphics.Typeface.BOLD
-            )
-        } else {
-            android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT,
-                android.graphics.Typeface.NORMAL
-            )
-        }
+    fun pastikanRuang(tinggi: Float) {
+        if (y + tinggi > batasBawah) halamanBaru()
+    }
 
-        var sisa = teks.ifBlank { "-" }
+    fun bagian(judul: String) {
+        pastikanRuang(32f)
+        y += 5f
+        paint.color = navy
+        paint.style = android.graphics.Paint.Style.FILL
+        canvas.drawRoundRect(
+            android.graphics.RectF(50f, y - 14f, 545f, y + 8f),
+            4f, 4f, paint
+        )
+        teks(judul, 59f, y + 1f, 9f, android.graphics.Color.WHITE, true)
+        y += 19f
+    }
+
+    fun data(label: String, nilai: Any?) {
+        val isi = nilai?.toString().orEmpty().ifBlank { "-" }
+        paint.textSize = 9f
+        paint.typeface = android.graphics.Typeface.DEFAULT
+        val lebar = 330f
+        val baris = mutableListOf<String>()
+        var sisa = isi
+
         while (sisa.isNotEmpty()) {
-            if (y > 790f) halamanBerikutnya()
-
-            val jumlah = paint.breakText(sisa, true, 495f, null)
-                .coerceAtLeast(1)
+            val jumlah = paint.breakText(sisa, true, lebar, null).coerceAtLeast(1)
             var potong = jumlah
             if (jumlah < sisa.length) {
                 val spasi = sisa.lastIndexOf(' ', jumlah - 1)
                 if (spasi > 0) potong = spasi
             }
-
-            val baris = sisa.substring(0, potong).trim()
-            canvas.drawText(baris, 50f, y, paint)
+            baris.add(sisa.substring(0, potong).trim())
             sisa = sisa.substring(potong).trim()
-            y += if (ukuran >= 13f) 23f else 18f
+        }
+
+        if (baris.isEmpty()) baris.add("-")
+
+        for (i in baris.indices) {
+            pastikanRuang(16f)
+            if (i == 0) {
+                teks(label, 57f, y, 8.5f, abu, true)
+            } else {
+                teks("(lanjutan)", 57f, y, 7f, abu)
+            }
+            teks(":", 193f, y, 8.5f, abu)
+            teks(baris[i], 205f, y, 9f, android.graphics.Color.BLACK)
+            y += 14f
         }
     }
 
     try {
-        paint.color = android.graphics.Color.BLACK
-        paint.textSize = 18f
-        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        canvas.drawText("BIODATA SISWA", 50f, y, paint)
-        y += 30f
-
-        val bitmap = if (siswa.fotoPath.isNotBlank()) {
-            runCatching {
-                android.graphics.BitmapFactory.decodeFile(siswa.fotoPath)
-            }.getOrNull()
-        } else null
-
-        if (bitmap != null) {
-            val tujuan = android.graphics.RectF(435f, 85f, 545f, 220f)
-            canvas.drawBitmap(bitmap, null, tujuan, paint)
-            bitmap.recycle()
-            y = 235f
-        }
-
-        tulis("SMP MUHAMMADIYAH PLUS DORO", true, 11f)
-        y += 8f
-
-        fun bagian(judul: String) {
-            y += 7f
-            tulis(judul, true, 12f)
-            y += 3f
-        }
-
-        fun data(label: String, nilai: Any?) {
-            tulis("$label: ${nilai?.toString().orEmpty().ifBlank { "-" }}")
-        }
+        header(true)
 
         bagian("A. IDENTITAS SISWA")
         data("Nama", siswa.nama)
@@ -623,8 +675,19 @@ fun eksporDanBagikanPdf(
         data("Asal Sekolah", siswa.asalSekolah)
         data("Tahun Masuk", siswa.tahunMasuk)
 
-        document.finishPage(page)
-        java.io.FileOutputStream(file).use { document.writeTo(it) }
+        pastikanRuang(85f)
+        y += 18f
+        teks("Doro, ................................", 350f, y, 8f, abu)
+        y += 18f
+        teks("Mengetahui,", 350f, y, 8f, abu)
+        y += 48f
+        garis(350f, y, 535f, y, navy, 0.8f)
+        teks("Kepala Sekolah", 350f, y + 13f, 8f, abu)
+
+        tutupHalaman()
+        java.io.FileOutputStream(file).use {
+            document.writeTo(it)
+        }
     } finally {
         document.close()
     }
@@ -634,13 +697,11 @@ fun eksporDanBagikanPdf(
         "${context.packageName}.fileprovider",
         file
     )
-
     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(android.content.Intent.EXTRA_STREAM, uri)
         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-
     context.startActivity(
         android.content.Intent.createChooser(intent, "Bagikan biodata siswa")
     )
