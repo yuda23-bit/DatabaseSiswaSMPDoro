@@ -377,6 +377,7 @@ fun DetailSiswaDialog(
     siswa: Siswa,
     onTutup: () -> Unit
 ) {
+    val context = LocalContext.current
     val foto = remember(siswa.fotoPath) {
         if (siswa.fotoPath.isNotBlank()) {
             runCatching {
@@ -448,10 +449,200 @@ fun DetailSiswaDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onTutup) {
-                Text("Tutup")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    runCatching {
+                        eksporDanBagikanPdf(context, siswa)
+                    }.onFailure {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Gagal membuat PDF: ${it.message}",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }) {
+                    Text("Ekspor PDF")
+                }
+                TextButton(onClick = onTutup) {
+                    Text("Tutup")
+                }
             }
         }
+    )
+}
+
+
+fun eksporDanBagikanPdf(
+    context: android.content.Context,
+    siswa: Siswa
+) {
+    val folder = java.io.File(context.filesDir, "pdf_exports")
+    if (!folder.exists() && !folder.mkdirs()) {
+        error("Folder PDF tidak dapat dibuat")
+    }
+
+    val namaAman = siswa.nama.replace(Regex("[^A-Za-z0-9_-]"), "_")
+    val file = java.io.File(folder, "Biodata_${namaAman}_${siswa.nis}.pdf")
+    val document = android.graphics.pdf.PdfDocument()
+
+    val pageWidth = 595
+    val pageHeight = 842
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    var pageNumber = 1
+    var page = document.startPage(
+        android.graphics.pdf.PdfDocument.PageInfo.Builder(
+            pageWidth, pageHeight, pageNumber
+        ).create()
+    )
+    var canvas = page.canvas
+    var y = 55f
+
+    fun halamanBerikutnya() {
+        document.finishPage(page)
+        pageNumber++
+        page = document.startPage(
+            android.graphics.pdf.PdfDocument.PageInfo.Builder(
+                pageWidth, pageHeight, pageNumber
+            ).create()
+        )
+        canvas = page.canvas
+        val warnaLama = paint.color
+        val ukuranLama = paint.textSize
+        val tipeLama = paint.typeface
+
+        paint.color = android.graphics.Color.BLACK
+        paint.textSize = 10f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText(
+            "BIODATA SISWA - SMP MUHAMMADIYAH PLUS DORO",
+            50f, 35f, paint
+        )
+
+        paint.color = warnaLama
+        paint.textSize = ukuranLama
+        paint.typeface = tipeLama
+        y = 55f
+    }
+
+    fun tulis(teks: String, tebal: Boolean = false, ukuran: Float = 10f) {
+        paint.textSize = ukuran
+        paint.typeface = if (tebal) {
+            android.graphics.Typeface.create(
+                android.graphics.Typeface.DEFAULT,
+                android.graphics.Typeface.BOLD
+            )
+        } else {
+            android.graphics.Typeface.create(
+                android.graphics.Typeface.DEFAULT,
+                android.graphics.Typeface.NORMAL
+            )
+        }
+
+        var sisa = teks.ifBlank { "-" }
+        while (sisa.isNotEmpty()) {
+            if (y > 790f) halamanBerikutnya()
+
+            val jumlah = paint.breakText(sisa, true, 495f, null)
+                .coerceAtLeast(1)
+            var potong = jumlah
+            if (jumlah < sisa.length) {
+                val spasi = sisa.lastIndexOf(' ', jumlah - 1)
+                if (spasi > 0) potong = spasi
+            }
+
+            val baris = sisa.substring(0, potong).trim()
+            canvas.drawText(baris, 50f, y, paint)
+            sisa = sisa.substring(potong).trim()
+            y += if (ukuran >= 13f) 23f else 18f
+        }
+    }
+
+    try {
+        paint.color = android.graphics.Color.BLACK
+        paint.textSize = 18f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText("BIODATA SISWA", 50f, y, paint)
+        y += 30f
+
+        val bitmap = if (siswa.fotoPath.isNotBlank()) {
+            runCatching {
+                android.graphics.BitmapFactory.decodeFile(siswa.fotoPath)
+            }.getOrNull()
+        } else null
+
+        if (bitmap != null) {
+            val tujuan = android.graphics.RectF(435f, 85f, 545f, 220f)
+            canvas.drawBitmap(bitmap, null, tujuan, paint)
+            bitmap.recycle()
+            y = 235f
+        }
+
+        tulis("SMP MUHAMMADIYAH PLUS DORO", true, 11f)
+        y += 8f
+
+        fun bagian(judul: String) {
+            y += 7f
+            tulis(judul, true, 12f)
+            y += 3f
+        }
+
+        fun data(label: String, nilai: Any?) {
+            tulis("$label: ${nilai?.toString().orEmpty().ifBlank { "-" }}")
+        }
+
+        bagian("A. IDENTITAS SISWA")
+        data("Nama", siswa.nama)
+        data("NIS", siswa.nis)
+        data("NISN", siswa.nisn)
+        data("Kelas", siswa.kelas)
+        data("Jenis Kelamin", siswa.jenisKelamin)
+        data("Tempat Lahir", siswa.tempatLahir)
+        data("Tanggal Lahir", siswa.tanggalLahir)
+        data("Agama", siswa.agama)
+        data("Kewarganegaraan", siswa.kewarganegaraan)
+        data("NIK", siswa.nik)
+        data("Nomor KK", siswa.noKK)
+        data("Anak Ke", siswa.anakKe)
+        data("Jumlah Saudara", siswa.jumlahSaudara)
+
+        bagian("B. ALAMAT")
+        data("Alamat", siswa.alamat)
+        data("Jalan", siswa.jalan)
+        data("RT/RW", siswa.rtRw)
+        data("Desa", siswa.desa)
+        data("Kecamatan", siswa.kecamatan)
+        data("Kode Pos", siswa.kodePos)
+
+        bagian("C. DATA ORANG TUA / WALI")
+        data("Nama Ayah", siswa.namaAyah)
+        data("Nama Ibu", siswa.namaIbu)
+        data("Nama Wali", siswa.namaWali)
+        data("Nomor HP", siswa.noHp)
+
+        bagian("D. DATA PENDIDIKAN")
+        data("Asal Sekolah", siswa.asalSekolah)
+        data("Tahun Masuk", siswa.tahunMasuk)
+
+        document.finishPage(page)
+        java.io.FileOutputStream(file).use { document.writeTo(it) }
+    } finally {
+        document.close()
+    }
+
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        file
+    )
+
+    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    context.startActivity(
+        android.content.Intent.createChooser(intent, "Bagikan biodata siswa")
     )
 }
 
